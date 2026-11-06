@@ -7,7 +7,7 @@ It has no Flame or Qt imports, so it can be tested outside of Flame.
 from __future__ import annotations
 
 import os
-import re
+import string
 
 IMAGE_SEQUENCE_EXTENSIONS = (
     'dpx',
@@ -42,13 +42,14 @@ def clip_location(file_path: str, frame_start: int, frame_duration: int) -> str:
         frame_duration: The number of frames.
 
     Returns:
-        A string in the format of '/path/path/path/file.[0001-0100].ext'.
+        A string in the format of '/path/path/path/file.[0001-0100].ext'.  The
+        frame numbers have as many digits as the file name's frame number.  If
+        the file name has no frame number, they are not padded.
     """
-    path, file = os.path.split(file_path)
-    file_and_frame, ext = os.path.splitext(file)
-    frame = [part for part in re.split(r'(\d+)$', file_and_frame) if part][-1]
-    file_and_sep = file_and_frame[0:(len(file_and_frame) - len(frame))]
-    end_frame = frame_start + frame_duration - 1
-
-    frames = f'[{frame_start}-{end_frame}]'
-    return os.path.join(path, f'{file_and_sep}{frames}{ext}')
+    directory, file_name = os.path.split(file_path)
+    stem, extension = os.path.splitext(file_name)
+    prefix = stem.rstrip(string.digits)
+    width = len(stem) - len(prefix)
+    frame_end = frame_start + frame_duration - 1
+    frames = f'{frame_start:0{width}}-{frame_end:0{width}}'
+    return os.path.join(directory, f'{prefix}[{frames}]{extension}')

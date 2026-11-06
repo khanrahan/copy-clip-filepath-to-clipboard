@@ -19,15 +19,24 @@ def test_clip_location_underscore_separator() -> None:
 
 
 def test_clip_location_padded_frames() -> None:
-    # The padding is lost.
     assert clip_location('/job/plate.0001.exr', 1, 10) == (
-        '/job/plate.[1-10].exr'
+        '/job/plate.[0001-0010].exr'
     )
 
 
 def test_clip_location_no_frame_digits() -> None:
-    # The file name is lost.
-    assert clip_location('/job/plate.exr', 1001, 10) == '/job/[1001-1010].exr'
+    assert clip_location('/job/plate.exr', 1001, 10) == (
+        '/job/plate[1001-1010].exr'
+    )
+
+
+def test_clip_location_frames_wider_than_padding() -> None:
+    assert clip_location('/job/plate.999.exr', 999, 7) == (
+        '/job/plate.[999-1005].exr'
+    )
+    assert clip_location('/job/plate.0998.exr', 998, 5) == (
+        '/job/plate.[0998-1002].exr'
+    )
 
 
 def test_is_image_sequence_file() -> None:
