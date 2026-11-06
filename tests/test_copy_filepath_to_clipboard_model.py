@@ -7,28 +7,27 @@ from copy_filepath_to_clipboard_model import (
 
 
 def test_clip_location() -> None:
-    # The directory is joined with a dot instead of a slash.
-    assert clip_location('/job/shot.plate.1001.exr', 1001, 10) == (
-        '/job.shot.plate.[1001-1010].exr'
+    assert clip_location('/job/shot/plate.1001.exr', 1001, 10) == (
+        '/job/shot/plate.[1001-1010].exr'
     )
 
 
 def test_clip_location_underscore_separator() -> None:
     assert clip_location('/job/plate_1001.exr', 1001, 10) == (
-        '/job.plate_[1001-1010].exr'
+        '/job/plate_[1001-1010].exr'
     )
 
 
 def test_clip_location_padded_frames() -> None:
     # The padding is lost.
     assert clip_location('/job/plate.0001.exr', 1, 10) == (
-        '/job.plate.[1-10].exr'
+        '/job/plate.[1-10].exr'
     )
 
 
 def test_clip_location_no_frame_digits() -> None:
     # The file name is lost.
-    assert clip_location('/job/plate.exr', 1001, 10) == '/job.[1001-1010].exr'
+    assert clip_location('/job/plate.exr', 1001, 10) == '/job/[1001-1010].exr'
 
 
 def test_is_image_sequence_file() -> None:

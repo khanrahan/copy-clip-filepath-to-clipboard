@@ -50,4 +50,5 @@ def clip_location(file_path: str, frame_start: int, frame_duration: int) -> str:
     file_and_sep = file_and_frame[0:(len(file_and_frame) - len(frame))]
     end_frame = frame_start + frame_duration - 1
 
-    return f'{path}.{file_and_sep}[{frame_start}-{end_frame}]{ext}'
+    frames = f'[{frame_start}-{end_frame}]'
+    return os.path.join(path, f'{file_and_sep}{frames}{ext}')
