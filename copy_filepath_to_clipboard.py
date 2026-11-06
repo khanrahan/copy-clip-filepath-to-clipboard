@@ -33,24 +33,16 @@ To Install:
     /Users/<user_name>/Library/Preferences/Autodesk/flame/python/
 """
 
-import os
-import re
-
 import flame
 from PySide6 import QtWidgets
+
+from copy_filepath_to_clipboard_model import clip_location, is_image_sequence_file
 
 TITLE = 'Copy Filepath to Clipboard'
 VERSION_INFO = (1, 3, 1)
 VERSION = '.'.join([str(num) for num in VERSION_INFO])
 TITLE_VERSION = f'{TITLE} v{VERSION}'
 MESSAGE_PREFIX = '[PYTHON]'
-IMAGE_SEQ_EXTS = (
-        'dpx',
-        'exr',
-        'jpg',
-        'png',
-        'tif',
-)
 
 MEDIAHUB_OBJECTS = (
         flame.PyMediaHubFilesEntry,
@@ -78,7 +70,7 @@ def copy_to_clipboard(text):
     qt_app_instance.clipboard().setText(text)
 
 
-def test_image_seq(item, extensions):
+def test_image_seq(item):
     """Test if the item is a file sequence.
 
     Test if the object represents an image sequence by checking against valid file
@@ -86,19 +78,15 @@ def test_image_seq(item, extensions):
 
     Args:
         item: flame PyClip object
-        extensions: tuple of str representing valid file extensions for image sequences.
 
     Returns:
         bool
     """
-    return item.file_path.endswith(extensions) and item.source_in != item.source_out
+    return is_image_sequence_file(item.file_path) and item.source_in != item.source_out
 
 
 def get_clip_location(segment):
     """Get what is considered the clip location for the given segment.
-
-    You can see what is metadata for clip location by opening a sequence and viewing the
-    segments in the Conform tab.
 
     Args:
         segment: a PySegment object
@@ -106,13 +94,8 @@ def get_clip_location(segment):
     Returns:
         A str in the format of '/path/path/path/file.[0001-0100].ext'
     """
-    path, file = os.path.split(segment.file_path)
-    file_and_frame, ext = os.path.splitext(file)
-    frame = [part for part in re.split(r'(\d+)$', file_and_frame) if part][-1]
-    file_and_sep = file_and_frame[0:(len(file_and_frame) - len(frame))]
-    end_frame = segment.start_frame + segment.source_duration.frame - 1
-
-    return f'{path}.{file_and_sep}[{segment.start_frame}-{end_frame}]{ext}'
+    return clip_location(
+        segment.file_path, segment.start_frame, segment.source_duration.frame)
 
 
 def get_paths_mediahub(selection):
@@ -134,7 +117,7 @@ def get_paths_media_panel(selection):
     paths = []
 
     for segment in segments:
-        if test_image_seq(segment, IMAGE_SEQ_EXTS):
+        if test_image_seq(segment):
             paths.append(get_clip_location(segment))
         else:
             if segment.file_path:
@@ -154,7 +137,7 @@ def get_paths_timeline(selection):
     paths = []
     for segment in segments:
         if (
-            test_image_seq(segment, IMAGE_SEQ_EXTS) and
+            test_image_seq(segment) and
             get_clip_location(segment) not in paths
         ):
             paths.append(get_clip_location(segment))
@@ -175,34 +158,34 @@ def plural_s(item):
     return f'{"s"[:len(item) ^ 1]}'
 
 
-def process_selection_mediahub(selection):
-    """Process the selection."""
+def process_selection(selection, get_paths):
+    """Copy the filepaths of the selection to the clipboard.
+
+    Args:
+        selection: The selected objects.
+        get_paths: A function that takes the selection and returns a list of paths.
+    """
     message(TITLE_VERSION)
     message(f'Script called from {__file__}')
-    paths = get_paths_mediahub(selection)
+    paths = get_paths(selection)
     copy_to_clipboard('\n'.join(paths))
     message(f'Sent {len(paths)} filepath{plural_s(paths)} to the clipboard.')
     message('Done!')
+
+
+def process_selection_mediahub(selection):
+    """Process the selection."""
+    process_selection(selection, get_paths_mediahub)
 
 
 def process_selection_media_panel(selection):
     """Process the selection."""
-    message(TITLE_VERSION)
-    message(f'Script called from {__file__}')
-    paths = get_paths_media_panel(selection)
-    copy_to_clipboard('\n'.join(paths))
-    message(f'Sent {len(paths)} filepath{plural_s(paths)} to the clipboard.')
-    message('Done!')
+    process_selection(selection, get_paths_media_panel)
 
 
 def process_selection_timeline(selection):
     """Process the selection."""
-    message(TITLE_VERSION)
-    message(f'Script called from {__file__}')
-    paths = get_paths_timeline(selection)
-    copy_to_clipboard('\n'.join(paths))
-    message(f'Sent {len(paths)} filepath{plural_s(paths)} to the clipboard.')
-    message('Done!')
+    process_selection(selection, get_paths_timeline)
 
 
 def scope_selection(selection, objects):
