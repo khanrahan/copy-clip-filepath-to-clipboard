@@ -2,7 +2,7 @@
 
 Plugin for [Autodesk Flame software](http://www.autodesk.com/products/flame).
 
-Copy the source filepaths of the selected items.
+Copy the source filepaths of the selected items.  Each filepath is copied once, even if it is selected more than once.  In the Media Panel, the audio filepaths of the selected clips are copied too.
 
 ## Example
 The format will match what is listed in the **Clip Location** column in the Conform tab.  For example:
@@ -17,13 +17,19 @@ The format will match what is listed in the **Clip Location** column in the Conf
 ## Installation
 
 ### Flame 2025 and newer
-To make available to all users on the workstation, copy `copy_filepath_to_clipboard.py` to `/opt/Autodesk/shared/python/`
+Download the latest release from [Github](https://github.com/khanrahan/copy-clip-filepath-to-clipboard/releases).
 
-For specific users, copy `copy_filepath_to_clipboard.py` to the appropriate path below...
+Extract the zip and copy the `copy-clip-filepath-to-clipboard-#.#.#/` folder as follows:
+
+To make available to all users on the workstation, copy the folder to `/opt/Autodesk/shared/python/`
+
+For specific users, copy the folder to the appropriate path below...
 |Platform|Path|
 |---|---|
 |Linux|`/home/<user_name>/flame/python/`|
 |Mac|`/Users/<user_name>/Library/Preferences/Autodesk/flame/python/`|
+
+**Upgrading from an earlier release?** Delete the old single `copy_filepath_to_clipboard.py` from your python folder first.  Otherwise Flame loads both copies, which could show the menu items twice.
 
 ### Last Step
 Finally, inside of Flame, go to Flame (fish) menu `>` Python `>` Rescan Python Hooks
