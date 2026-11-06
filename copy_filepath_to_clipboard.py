@@ -138,6 +138,20 @@ def _segments_video(clip: Any) -> Iterator[Any]:
             yield from track.segments
 
 
+def _segments_audio(clip: Any) -> Iterator[Any]:
+    """Get the segments of every channel of every audio track of a clip.
+
+    Args:
+        clip: A `PyClip`.
+
+    Yields:
+        Each `PySegment`.
+    """
+    for audio_track in clip.audio_tracks:
+        for channel in audio_track.channels:
+            yield from channel.segments
+
+
 def get_paths_media_hub(selection: list[Any]) -> list[str]:
     """Get the path of each selected Media Hub item.
 
@@ -152,19 +166,20 @@ def get_paths_media_hub(selection: list[Any]) -> list[str]:
 
 
 def get_paths_media_panel(selection: list[Any]) -> list[str]:
-    """Get the path of each segment in the selected clips.
+    """Get the path of each video and audio segment in the selected clips.
 
     Args:
         selection: The selected `PyClip` objects.
 
     Returns:
-        The paths, in selection order.  An image sequence is given as a clip
-        location.  Segments without a path are skipped.
+        The paths, in selection order, with each clip's video segments before
+        its audio segments.  An image sequence is given as a clip location.
+        Segments without a path are skipped.
     """
     return [
         _segment_path(segment)
         for clip in selection
-        for segment in _segments_video(clip)
+        for segment in (*_segments_video(clip), *_segments_audio(clip))
         if segment.file_path
     ]
 
