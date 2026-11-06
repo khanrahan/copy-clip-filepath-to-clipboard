@@ -33,220 +33,251 @@ To Install:
     /Users/<user_name>/Library/Preferences/Autodesk/flame/python/
 """
 
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any
+
 import flame
 from PySide6 import QtWidgets
 
 from copy_filepath_to_clipboard_model import clip_location, is_image_sequence_file
 
+if TYPE_CHECKING:
+    from collections.abc import Callable, Iterator, Sized
+
 TITLE = 'Copy Filepath to Clipboard'
 VERSION_INFO = (1, 3, 1)
-VERSION = '.'.join([str(num) for num in VERSION_INFO])
+VERSION = '.'.join(str(num) for num in VERSION_INFO)
 TITLE_VERSION = f'{TITLE} v{VERSION}'
 MESSAGE_PREFIX = '[PYTHON]'
+MENU_NAME = 'Copy...'
+ACTION_NAME = 'Filepath to Clipboard'
 
-MEDIAHUB_OBJECTS = (
-        flame.PyMediaHubFilesEntry,
-        flame.PyMediaHubFilesFolder,
+MEDIA_HUB_OBJECTS = (
+    flame.PyMediaHubFilesEntry,
+    flame.PyMediaHubFilesFolder,
 )
 
 MEDIA_PANEL_OBJECTS = (
-        flame.PyClip,
+    flame.PyClip,
 )
 
 TIMELINE_OBJECTS = (
-        flame.PySegment,
-        flame.PyTransition,
+    flame.PySegment,
+    flame.PyTransition,
 )
 
 
-def message(string):
+def _message(string: str) -> None:
     """Print message to shell window and append global MESSAGE_PREFIX."""
     print(' '.join([MESSAGE_PREFIX, string]))
 
 
-def copy_to_clipboard(text):
-    """Self explanitory.  Only takes a string."""
-    qt_app_instance = QtWidgets.QApplication.instance()
-    qt_app_instance.clipboard().setText(text)
+def copy_to_clipboard(text: str) -> None:
+    """Put text on the system clipboard, replacing what was there."""
+    QtWidgets.QApplication.clipboard().setText(text)
 
 
-def test_image_seq(item):
-    """Test if the item is a file sequence.
+def plural_s(item: Sized) -> str:
+    """Get an 's' if the item does not have exactly one element.
 
-    Test if the object represents an image sequence by checking against valid file
-    extensions and confirming the object is a frame range, not a single frame.
+    Used to add a trailing s to a name in an fstring if it should be plural.
+    Zero or multiple will return a trailing s.
 
     Args:
-        item: flame PyClip object
+        item: Anything with a length.
 
     Returns:
-        bool
+        An empty string if the length is 1, otherwise 's'.
     """
-    return is_image_sequence_file(item.file_path) and item.source_in != item.source_out
+    return '' if len(item) == 1 else 's'
 
 
-def get_clip_location(segment):
-    """Get what is considered the clip location for the given segment.
+def _is_image_sequence(segment: Any) -> bool:
+    """Check if a segment is an image sequence rather than a single frame.
 
     Args:
-        segment: a PySegment object
+        segment: A `PySegment`.
 
     Returns:
-        A str in the format of '/path/path/path/file.[0001-0100].ext'
+        True if the file has an image sequence extension and covers a range
+        of frames.
+    """
+    return (
+        is_image_sequence_file(segment.file_path)
+        and segment.source_in != segment.source_out
+    )
+
+
+def _clip_location(segment: Any) -> str:
+    """Get what is considered the clip location for a segment.
+
+    Args:
+        segment: A `PySegment`.
+
+    Returns:
+        A string in the format of '/path/path/path/file.[0001-0100].ext'.
     """
     return clip_location(
         segment.file_path, segment.start_frame, segment.source_duration.frame)
 
 
-def get_paths_mediahub(selection):
-    """Loop through the selected clips and copy filepaths for each segment."""
+def _segments_video(clip: Any) -> Iterator[Any]:
+    """Get the segments of every video track of every version of a clip.
+
+    Args:
+        clip: A `PyClip`.
+
+    Yields:
+        Each `PySegment`.
+    """
+    for version in clip.versions:
+        for track in version.tracks:
+            yield from track.segments
+
+
+def get_paths_media_hub(selection: list[Any]) -> list[str]:
+    """Get the path of each selected Media Hub item.
+
+    Args:
+        selection: The selected `PyMediaHubFilesEntry` and
+            `PyMediaHubFilesFolder` objects.
+
+    Returns:
+        The paths, in selection order.
+    """
+    return [item.path for item in selection]
+
+
+def get_paths_media_panel(selection: list[Any]) -> list[str]:
+    """Get the path of each segment in the selected clips.
+
+    Args:
+        selection: The selected `PyClip` objects.
+
+    Returns:
+        The paths, in selection order.  An image sequence is given as a clip
+        location.  Segments without a path are skipped.
+    """
     paths = []
-    for item in selection:
-        paths.append(item.path)
+
+    for segment in (seg for clip in selection for seg in _segments_video(clip)):
+        if _is_image_sequence(segment):
+            paths.append(_clip_location(segment))
+        elif segment.file_path:
+            paths.append(segment.file_path)
     return paths
 
 
-def get_paths_media_panel(selection):
-    """Loop through the selected clips and copy filepaths for each segment."""
-    segments = (
-        segment for clip in selection
-        for version in clip.versions
-        for track in version.tracks
-        for segment in track.segments
-    )
-    paths = []
+def get_paths_timeline(selection: list[Any]) -> list[str]:
+    """Get the path of each selected segment, without repeating a path.
 
-    for segment in segments:
-        if test_image_seq(segment):
-            paths.append(get_clip_location(segment))
-        else:
-            if segment.file_path:
-                paths.append(segment.file_path)
-    return paths
+    Skip PyTransitions that might be included in the selection due to a range
+    of segments selection performed using shift + click.
 
+    Args:
+        selection: The selected `PySegment` and `PyTransition` objects.
 
-def get_paths_timeline(selection):
-    """Loop through the selected clips and copy filepaths for each segment.
-
-    Skip PyTransitions that might be included in the selection due to a range of
-    segments selection performed using shift + click.
-
-    Only add the path to results once and therefore return a list of unique paths.
+    Returns:
+        The unique paths, in selection order.  An image sequence is given as
+        a clip location.  Segments without a path are skipped.
     """
     segments = (item for item in selection if not isinstance(item, flame.PyTransition))
     paths = []
     for segment in segments:
         if (
-            test_image_seq(segment) and
-            get_clip_location(segment) not in paths
+            _is_image_sequence(segment)
+            and _clip_location(segment) not in paths
         ):
-            paths.append(get_clip_location(segment))
-        else:
-            if segment.file_path and segment.file_path not in paths:
-                paths.append(segment.file_path)
+            paths.append(_clip_location(segment))
+        elif segment.file_path and segment.file_path not in paths:
+            paths.append(segment.file_path)
     return paths
 
 
-def plural_s(item):
-    """Examine an item's length and return an 's' if necessary.
-
-    Used to add a trailing s to a name in an fstring if it should be plural.  Zero or
-    multiple will return a trailing s.
-
-    https://stackoverflow.com/questions/21872366/plural-string-formatting
-    """
-    return f'{"s"[:len(item) ^ 1]}'
-
-
-def process_selection(selection, get_paths):
-    """Copy the filepaths of the selection to the clipboard.
+def _process_selection(
+        selection: list[Any], get_paths: Callable[[list[Any]], list[str]]) -> None:
+    """Copy the paths of the selection to the system clipboard.
 
     Args:
         selection: The selected objects.
-        get_paths: A function that takes the selection and returns a list of paths.
+        get_paths: Takes the selection and returns the paths to copy.
     """
-    message(TITLE_VERSION)
-    message(f'Script called from {__file__}')
+    _message(TITLE_VERSION)
+    _message(f'Script called from {__file__}')
     paths = get_paths(selection)
     copy_to_clipboard('\n'.join(paths))
-    message(f'Sent {len(paths)} filepath{plural_s(paths)} to the clipboard.')
-    message('Done!')
+    _message(f'Sent {len(paths)} filepath{plural_s(paths)} to the clipboard.')
+    _message('Done!')
 
 
-def process_selection_mediahub(selection):
-    """Process the selection."""
-    process_selection(selection, get_paths_mediahub)
+def process_selection_media_hub(selection: list[Any]) -> None:
+    """Copy the paths of the selected Media Hub items to the clipboard."""
+    _process_selection(selection, get_paths_media_hub)
 
 
-def process_selection_media_panel(selection):
-    """Process the selection."""
-    process_selection(selection, get_paths_media_panel)
+def process_selection_media_panel(selection: list[Any]) -> None:
+    """Copy the paths of the selected Media Panel clips to the clipboard."""
+    _process_selection(selection, get_paths_media_panel)
 
 
-def process_selection_timeline(selection):
-    """Process the selection."""
-    process_selection(selection, get_paths_timeline)
+def process_selection_timeline(selection: list[Any]) -> None:
+    """Copy the paths of the selected Timeline segments to the clipboard."""
+    _process_selection(selection, get_paths_timeline)
 
 
-def scope_selection(selection, objects):
-    """Test if the selection only contains the specified objects."""
-    return all(isinstance(item, objects) for item in selection)
+def scope_selection_media_hub(selection: list[Any]) -> bool:
+    """Determine if the selection only contains supported Media Hub objects."""
+    return all(isinstance(item, MEDIA_HUB_OBJECTS) for item in selection)
 
 
-def scope_mediahub_objects(selection):
-    """Filter out only supported MediaHub exobjects."""
-    return scope_selection(selection, MEDIAHUB_OBJECTS)
+def scope_selection_media_panel(selection: list[Any]) -> bool:
+    """Determine if the selection only contains supported Media Panel clips."""
+    return all(isinstance(item, MEDIA_PANEL_OBJECTS) for item in selection)
 
 
-def scope_media_panel_objects(selection):
-    """Filter for timeline objects."""
-    return scope_selection(selection, MEDIA_PANEL_OBJECTS)
+def scope_selection_timeline(selection: list[Any]) -> bool:
+    """Determine if the selection only contains supported Timeline objects.
 
-
-def scope_timeline_objects(selection):
-    """Filter out only supported Timeline objects.
-
-    PyTransitions are included to allow an artist to perform a selection of a range of
-    segments using shift + click for convenience.  Otherwise, they would be forced to
-    select multiple segments using ctrl + click which is less convenient.
+    PyTransitions are included to allow an artist to perform a selection of a
+    range of segments using shift + click for convenience.  Otherwise, they
+    would be forced to select multiple segments using ctrl + click which is
+    less convenient.
     """
-    return scope_selection(selection, TIMELINE_OBJECTS)
+    return all(isinstance(item, TIMELINE_OBJECTS) for item in selection)
 
 
-def get_mediahub_files_custom_ui_actions():
-    """Python hook to add custom right click menu item to MediaHub."""
-    menu_name = 'Copy...'
+def get_mediahub_files_custom_ui_actions() -> list[dict[str, Any]]:
+    """Add right click menu item to the Media Hub."""
     action = {
-        'name': 'Filepath to Clipboard',
-        'isVisible': scope_mediahub_objects,
-        'execute': process_selection_mediahub,
+        'name': ACTION_NAME,
+        'isVisible': scope_selection_media_hub,
+        'execute': process_selection_media_hub,
         'minimumVersion': '2025.0.0.0'
     }
-    menu = {'name': menu_name, 'actions': [action]}
+    menu = {'name': MENU_NAME, 'actions': [action]}
     return [menu]
 
 
-def get_media_panel_custom_ui_actions():
-    """Python hook to add item to Media Panel or Desktop Reels right click menu."""
-    menu_name = 'Copy...'
+def get_media_panel_custom_ui_actions() -> list[dict[str, Any]]:
+    """Add right click menu item to the Media Panel or Desktop Reels."""
     action = {
-        'name': 'Filepath to Clipboard',
-        'isVisible': scope_media_panel_objects,
+        'name': ACTION_NAME,
+        'isVisible': scope_selection_media_panel,
         'execute': process_selection_media_panel,
         'minimumVersion': '2025.0.0.0'
     }
-    menu = {'name': menu_name, 'actions': [action]}
+    menu = {'name': MENU_NAME, 'actions': [action]}
     return [menu]
 
 
-def get_timeline_custom_ui_actions():
-    """Python hook to add custom right click menu item to Timeline."""
-    menu_name = 'Copy...'
+def get_timeline_custom_ui_actions() -> list[dict[str, Any]]:
+    """Add right click menu item to the Timeline."""
     action = {
-        'name': 'Filepath to Clipboard',
-        'isVisible': scope_timeline_objects,
+        'name': ACTION_NAME,
+        'isVisible': scope_selection_timeline,
         'execute': process_selection_timeline,
         'minimumVersion': '2025.0.0.0'
     }
-    menu = {'name': menu_name, 'actions': [action]}
+    menu = {'name': MENU_NAME, 'actions': [action]}
     return [menu]
