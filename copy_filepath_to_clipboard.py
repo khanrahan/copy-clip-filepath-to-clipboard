@@ -5,7 +5,7 @@ Written by: Kieran Hanrahan
 Script Version: 1.3.1
 Flame Version: 2025
 
-URL: http://github.com/khanrahan/copy-filepath-to-clipboard
+URL: http://github.com/khanrahan/copy-clip-filepath-to-clipboard
 
 Creation Date: 04.07.25
 Update Date: 11.21.25
@@ -17,21 +17,27 @@ Description:
 Menus:
 
     Right-click selected items on the Desktop > Copy... > Filepath to Clipboard
-    Right-click selected items in the MediaHub > Copy... > Filepath to Clipboard
-    Right-click selected items in the Media Panel > Copy... > Filepath to Clipboard
-    Right-click selected items in the Timeline > Copy... > Filepath to Clipboard
+    Right-click selected items in the MediaHub > Copy... >
+    Filepath to Clipboard
+    Right-click selected items in the Media Panel > Copy... >
+    Filepath to Clipboard
+    Right-click selected items in the Timeline > Copy... >
+    Filepath to Clipboard
 
 To Install:
 
-    For all users, copy this file to:
+    Copy all of the copy_filepath_to_clipboard*.py files together into the
+    same folder.
+
+    For all users, copy the files to:
     /opt/Autodesk/shared/python/
 
-    For a specific user on Linux, copy this file to:
+    For a specific user on Linux, copy the files to:
     /home/<user_name>/flame/python/
 
-    For a specific user on Mac, copy this file to:
+    For a specific user on Mac, copy the files to:
     /Users/<user_name>/Library/Preferences/Autodesk/flame/python/
-"""
+"""  # noqa: D205, D212, D415
 
 from __future__ import annotations
 
