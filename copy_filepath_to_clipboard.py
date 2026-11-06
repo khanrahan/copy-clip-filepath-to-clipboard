@@ -209,6 +209,7 @@ def _process_selection(
     """Copy the paths of the selection to the system clipboard.
 
     Each path is copied once, even if it is in the selection more than once.
+    If no paths are found, the clipboard is left as it was.
 
     Args:
         selection: The selected objects.
@@ -217,8 +218,11 @@ def _process_selection(
     _message(TITLE_VERSION)
     _message(f'Script called from {__file__}')
     paths = paths_unique(get_paths(selection))
-    copy_to_clipboard('\n'.join(paths))
-    _message(f'Sent {len(paths)} filepath{plural_s(paths)} to the clipboard.')
+    if paths:
+        copy_to_clipboard('\n'.join(paths))
+        _message(f'Sent {len(paths)} filepath{plural_s(paths)} to the clipboard.')
+    else:
+        _message('No filepaths found.  Clipboard left as it was.')
     _message('Done!')
 
 
