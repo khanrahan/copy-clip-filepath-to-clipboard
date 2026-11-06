@@ -46,7 +46,11 @@ from typing import TYPE_CHECKING, Any
 import flame
 from PySide6 import QtWidgets
 
-from copy_filepath_to_clipboard_model import clip_location, is_image_sequence_file
+from copy_filepath_to_clipboard_model import (
+    clip_location,
+    is_image_sequence_file,
+    paths_unique,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator, Sized
@@ -99,33 +103,25 @@ def plural_s(item: Sized) -> str:
     return '' if len(item) == 1 else 's'
 
 
-def _is_image_sequence(segment: Any) -> bool:
-    """Check if a segment is an image sequence rather than a single frame.
+def _segment_path(segment: Any) -> str:
+    """Get the path to copy for a segment.
 
     Args:
         segment: A `PySegment`.
 
     Returns:
-        True if the file has an image sequence extension and covers a range
-        of frames.
+        The clip location, in the format
+        '/path/path/path/file.[0001-0100].ext', if the segment is an image
+        sequence, meaning the file has an image sequence extension and covers
+        a range of frames.  Otherwise the segment's file path.
     """
-    return (
+    if (
         is_image_sequence_file(segment.file_path)
         and segment.source_in != segment.source_out
-    )
-
-
-def _clip_location(segment: Any) -> str:
-    """Get what is considered the clip location for a segment.
-
-    Args:
-        segment: A `PySegment`.
-
-    Returns:
-        A string in the format of '/path/path/path/file.[0001-0100].ext'.
-    """
-    return clip_location(
-        segment.file_path, segment.start_frame, segment.source_duration.frame)
+    ):
+        return clip_location(
+            segment.file_path, segment.start_frame, segment.source_duration.frame)
+    return segment.file_path
 
 
 def _segments_video(clip: Any) -> Iterator[Any]:
@@ -165,18 +161,16 @@ def get_paths_media_panel(selection: list[Any]) -> list[str]:
         The paths, in selection order.  An image sequence is given as a clip
         location.  Segments without a path are skipped.
     """
-    paths = []
-
-    for segment in (seg for clip in selection for seg in _segments_video(clip)):
-        if _is_image_sequence(segment):
-            paths.append(_clip_location(segment))
-        elif segment.file_path:
-            paths.append(segment.file_path)
-    return paths
+    return [
+        _segment_path(segment)
+        for clip in selection
+        for segment in _segments_video(clip)
+        if segment.file_path
+    ]
 
 
 def get_paths_timeline(selection: list[Any]) -> list[str]:
-    """Get the path of each selected segment, without repeating a path.
+    """Get the path of each selected segment.
 
     Skip PyTransitions that might be included in the selection due to a range
     of segments selection performed using shift + click.
@@ -185,25 +179,21 @@ def get_paths_timeline(selection: list[Any]) -> list[str]:
         selection: The selected `PySegment` and `PyTransition` objects.
 
     Returns:
-        The unique paths, in selection order.  An image sequence is given as
-        a clip location.  Segments without a path are skipped.
+        The paths, in selection order.  An image sequence is given as a clip
+        location.  Segments without a path are skipped.
     """
-    segments = (item for item in selection if not isinstance(item, flame.PyTransition))
-    paths = []
-    for segment in segments:
-        if (
-            _is_image_sequence(segment)
-            and _clip_location(segment) not in paths
-        ):
-            paths.append(_clip_location(segment))
-        elif segment.file_path and segment.file_path not in paths:
-            paths.append(segment.file_path)
-    return paths
+    return [
+        _segment_path(item)
+        for item in selection
+        if not isinstance(item, flame.PyTransition) and item.file_path
+    ]
 
 
 def _process_selection(
         selection: list[Any], get_paths: Callable[[list[Any]], list[str]]) -> None:
     """Copy the paths of the selection to the system clipboard.
+
+    Each path is copied once, even if it is in the selection more than once.
 
     Args:
         selection: The selected objects.
@@ -211,7 +201,7 @@ def _process_selection(
     """
     _message(TITLE_VERSION)
     _message(f'Script called from {__file__}')
-    paths = get_paths(selection)
+    paths = paths_unique(get_paths(selection))
     copy_to_clipboard('\n'.join(paths))
     _message(f'Sent {len(paths)} filepath{plural_s(paths)} to the clipboard.')
     _message('Done!')

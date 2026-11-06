@@ -8,6 +8,10 @@ from __future__ import annotations
 
 import os
 import string
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable
 
 IMAGE_SEQUENCE_EXTENSIONS = (
     'dpx',
@@ -53,3 +57,15 @@ def clip_location(file_path: str, frame_start: int, frame_duration: int) -> str:
     frame_end = frame_start + frame_duration - 1
     frames = f'{frame_start:0{width}}-{frame_end:0{width}}'
     return os.path.join(directory, f'{prefix}[{frames}]{extension}')
+
+
+def paths_unique(paths: Iterable[str]) -> list[str]:
+    """Remove repeated paths.
+
+    Args:
+        paths: The paths, possibly with repeats.
+
+    Returns:
+        Each path once, in the order it was first seen.
+    """
+    return list(dict.fromkeys(paths))

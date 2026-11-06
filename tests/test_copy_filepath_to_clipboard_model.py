@@ -3,6 +3,7 @@
 from copy_filepath_to_clipboard_model import (
     clip_location,
     is_image_sequence_file,
+    paths_unique,
 )
 
 
@@ -55,3 +56,15 @@ def test_is_image_sequence_file_misses() -> None:
     assert not is_image_sequence_file('/job/plate.1001.EXR')
     assert not is_image_sequence_file('/job/plate.1001.tiff')
     assert not is_image_sequence_file('/job/plate.1001.jpeg')
+
+
+def test_paths_unique_keeps_first_seen_order() -> None:
+    assert paths_unique(['/b.mov', '/a.mov', '/b.mov', '/c.mov', '/a.mov']) == [
+        '/b.mov',
+        '/a.mov',
+        '/c.mov',
+    ]
+
+
+def test_paths_unique_empty() -> None:
+    assert paths_unique([]) == []
