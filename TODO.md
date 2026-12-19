@@ -10,13 +10,6 @@ None of this has been tested in Flame.
 - **`source_in != source_out`:** does Flame's `PyTime` compare by value? If not, single
   frames would count as sequences.
 
-## Menu check
-
-- `scope_selection_media_hub` and `scope_selection_media_panel` use `all()`, which is
-  true for an empty selection, so the menu item may appear with nothing selected, and
-  would then do nothing. Test it here in Flame. If it happens, change the checks to
-  `bool(selection) and all(...)`.
-
 ## Possible bugs
 
 Found during the refactor and left as they were. None of these has been tested in
