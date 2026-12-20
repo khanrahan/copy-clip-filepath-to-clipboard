@@ -2,11 +2,8 @@
 
 ## To test in Flame
 
-None of this has been tested in Flame.
+Not yet tested in Flame.
 
-- **Media Panel audio:** does a plain `PyClip` (not a `PySequence`) give segments
-  through `audio_tracks` -> `channels` -> `segments`? Autodesk's `otio_writer.py` and
-  `remove-audio-gaps` only do this on a `PySequence`.
 - **`source_in != source_out`:** does Flame's `PyTime` compare by value? If not, single
   frames would count as sequences.
 
