@@ -14,24 +14,31 @@ if TYPE_CHECKING:
     from collections.abc import Iterable
 
 IMAGE_SEQUENCE_EXTENSIONS = (
+    'ari',
+    'cin',
     'dpx',
     'exr',
+    'jpeg',
     'jpg',
     'png',
+    'tga',
     'tif',
+    'tiff',
 )
 
 
 def is_image_sequence_file(file_path: str) -> bool:
-    """Check if a file path ends with an image sequence extension.
+    """Check if a file path has an image sequence extension.
 
     Args:
         file_path: The path of the file.
 
     Returns:
-        True if the path ends with one of `IMAGE_SEQUENCE_EXTENSIONS`.
+        True if the path's extension, in any case, is one of
+        `IMAGE_SEQUENCE_EXTENSIONS`.
     """
-    return file_path.endswith(IMAGE_SEQUENCE_EXTENSIONS)
+    extension = os.path.splitext(file_path)[1]
+    return extension[1:].lower() in IMAGE_SEQUENCE_EXTENSIONS
 
 
 def clip_location(file_path: str, frame_start: int, frame_duration: int) -> str:

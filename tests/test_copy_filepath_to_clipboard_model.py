@@ -41,8 +41,15 @@ def test_clip_location_frames_wider_than_padding() -> None:
 
 
 def test_is_image_sequence_file() -> None:
-    for extension in ('dpx', 'exr', 'jpg', 'png', 'tif'):
+    for extension in (
+        'ari', 'cin', 'dpx', 'exr', 'jpeg', 'jpg', 'png', 'tga', 'tif', 'tiff'
+    ):
         assert is_image_sequence_file(f'/job/plate.1001.{extension}')
+
+
+def test_is_image_sequence_file_any_case() -> None:
+    assert is_image_sequence_file('/job/plate.1001.EXR')
+    assert is_image_sequence_file('/job/plate.1001.Tiff')
 
 
 def test_is_image_sequence_file_other_extensions() -> None:
@@ -50,12 +57,9 @@ def test_is_image_sequence_file_other_extensions() -> None:
     assert not is_image_sequence_file('/job/plate.wav')
 
 
-def test_is_image_sequence_file_misses() -> None:
-    # Possible bugs: these are image sequences but are not recognised.  See
-    # TODO.md.
-    assert not is_image_sequence_file('/job/plate.1001.EXR')
-    assert not is_image_sequence_file('/job/plate.1001.tiff')
-    assert not is_image_sequence_file('/job/plate.1001.jpeg')
+def test_is_image_sequence_file_whole_extension() -> None:
+    assert not is_image_sequence_file('/job/plate.myexr')
+    assert not is_image_sequence_file('/job/plate_exr')
 
 
 def test_paths_unique_keeps_first_seen_order() -> None:
