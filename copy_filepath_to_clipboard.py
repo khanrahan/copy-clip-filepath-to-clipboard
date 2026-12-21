@@ -2,13 +2,13 @@
 Script Name: Copy Filepath to Clipboard
 Written by: Kieran Hanrahan
 
-Script Version: 1.3.2
+Script Version: 1.4.0
 Flame Version: 2025
 
 URL: http://github.com/khanrahan/copy-clip-filepath-to-clipboard
 
 Creation Date: 04.07.25
-Update Date: 12.19.26
+Update Date: 12.21.26
 
 Description:
 
@@ -56,7 +56,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Iterator, Sized
 
 TITLE = 'Copy Filepath to Clipboard'
-VERSION_INFO = (1, 3, 2)
+VERSION_INFO = (1, 4, 0)
 VERSION = '.'.join(str(num) for num in VERSION_INFO)
 TITLE_VERSION = f'{TITLE} v{VERSION}'
 MESSAGE_PREFIX = '[PYTHON]'
@@ -81,6 +81,17 @@ TIMELINE_OBJECTS = (
 def _message(string: str) -> None:
     """Print message to shell window and append global MESSAGE_PREFIX."""
     print(' '.join([MESSAGE_PREFIX, string]))
+
+
+def _warning(string: str) -> None:
+    """Print a message to the shell window and show it in a warning dialog.
+
+    Args:
+        string: The message to print and show.
+    """
+    _message(string)
+    flame.messages.show_in_dialog(
+        title=TITLE, message=string, type='warning', buttons=['Ok'])
 
 
 def copy_to_clipboard(text: str) -> None:
@@ -209,7 +220,8 @@ def _process_selection(
     """Copy the paths of the selection to the system clipboard.
 
     Each path is copied once, even if it is in the selection more than once.
-    If no paths are found, the clipboard is left as it was.
+    If no paths are found, the clipboard is left as it was and a
+    warning is shown.
 
     Args:
         selection: The selected objects.
@@ -222,7 +234,7 @@ def _process_selection(
         copy_to_clipboard('\n'.join(paths))
         _message(f'Sent {len(paths)} filepath{plural_s(paths)} to the clipboard.')
     else:
-        _message('No filepaths found.  Clipboard left as it was.')
+        _warning('No filepaths found.  Clipboard left as it was.')
     _message('Done!')
 
 
