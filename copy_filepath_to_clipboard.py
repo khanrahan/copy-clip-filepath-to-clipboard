@@ -2,13 +2,13 @@
 Script Name: Copy Filepath to Clipboard
 Written by: Kieran Hanrahan
 
-Script Version: 1.3.2
+Script Version: 1.4.0
 Flame Version: 2025
 
 URL: http://github.com/khanrahan/copy-clip-filepath-to-clipboard
 
 Creation Date: 04.07.25
-Update Date: 12.19.26
+Update Date: 12.21.26
 
 Description:
 
@@ -56,7 +56,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Iterator, Sized
 
 TITLE = 'Copy Filepath to Clipboard'
-VERSION_INFO = (1, 3, 2)
+VERSION_INFO = (1, 4, 0)
 VERSION = '.'.join(str(num) for num in VERSION_INFO)
 TITLE_VERSION = f'{TITLE} v{VERSION}'
 MESSAGE_PREFIX = '[PYTHON]'
